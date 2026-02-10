@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Upload, Code, Play } from 'lucide-react';
+const ACCEPTED_EXTENSIONS = ['.js', '.jsx', '.ts', '.tsx', '.py', '.java', '.c', '.cpp', '.cs', '.go', '.rs', '.php', '.rb', '.html', '.css', '.json', '.md', '.txt'];
 
 interface CodeInputProps {
   code: string;
@@ -9,17 +10,50 @@ interface CodeInputProps {
 }
 
 export const CodeInput: React.FC<CodeInputProps> = ({ code, setCode, onAnalyze, isAnalyzing }) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if(!file) return;
+    
+    //check extension
+    const fileName = file.name.toLowerCase();
+    const isValid = ACCEPTED_EXTENSIONS.some(ext => fileName.endsWith(ext));
+
+    if(!isValid) {
+      alert(`Invalid file type. Accepted: ${ACCEPTED_EXTENSIONS.join(', ')}`);
+      //Reset input
+      event.target.value='';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const content = e.target?.result as string;
+      setCode(content);
+    };
+    reader.readAsText(file);
+    //Reset value so same file can be selected again
+    event.target.value = '';
+  };
   return (
-    <div className="flex flex-col h-full bg-gray-900 rounded-xl overflow-hidden border border-gray-700 shadow-xl">
+    <div className="flex flex-col h-full bg-gray-900 rounded-xl overflow-hidden border border-gray-700 shadow-xl relative">
       <div className="flex items-center justify-between px-4 py-3 bg-gray-800 border-b border-gray-700">
         <div className="flex items-center gap-2 text-gray-100 font-medium">
           <Code className="w-5 h-5 text-blue-400" />
           <span>Code Editor</span>
         </div>
         <div className="flex gap-2">
+          <input
+            type="file"
+            ref={fileInputRef}
+            className="hidden"
+            accept={ACCEPTED_EXTENSIONS.join(',')}
+            onChange={handleFileUpload}
+          />
            <button 
             className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-300 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
-            onClick={() => alert("File upload mock")}
+            onClick={() => fileInputRef.current?.click()} 
           >
             <Upload className="w-4 h-4" />
             Upload
